@@ -218,7 +218,7 @@ to the server for you. Tool name first, then flags or positionals:
 wifit3-mcp list
 wifit3-mcp scan_wifi wlan0 10
 wifit3-mcp deauth --bssid AA:BB:CC:DD:EE:FF --count 5
-wifit3-mcp crack /root/hs/cap.pcap /root/wordlist.txt
+wifit3-mcp crack /root/captures/cap.pcap /root/wordlist.txt
 wifit3-mcp tools          # list the 13 tools
 wifit3-mcp help
 ```
@@ -235,7 +235,7 @@ wifit3-mcp "scan for wifi for 10 seconds"
 wifit3-mcp "capture handshake AA:BB:CC:DD:EE:FF channel 6 for 60 seconds"
 wifit3-mcp "deauth AA:BB:CC:DD:EE:FF 5 times"
 wifit3-mcp "evil twin for 'ExampleNet' on channel 6 for 30 seconds"
-wifit3-mcp "crack /root/hs/cap.22000 with /root/wordlist.txt"
+wifit3-mcp "crack /root/captures/cap.22000 with /root/wordlist.txt"
 ```
 
 A plain call is one shot: the server starts, the tool runs, then the wrapper calls

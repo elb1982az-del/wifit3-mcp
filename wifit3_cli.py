@@ -125,8 +125,8 @@ Examples:
   wifit3-mcp "scan for wifi for 10 seconds"
   wifit3-mcp deauth --bssid AA:BB:CC:DD:EE:FF --count 5
   wifit3-mcp "capture handshake AA:BB:CC:DD:EE:FF channel 6 for 60 seconds"
-  wifit3-mcp crack /root/hs/cap.pcap /root/wordlist.txt
-  wifit3-mcp "crack /root/hs/cap.22000 with /root/wordlist.txt"
+  wifit3-mcp crack /root/captures/cap.pcap /root/wordlist.txt
+  wifit3-mcp "crack /root/captures/cap.22000 with /root/wordlist.txt"
   wifit3-mcp "evil twin for 'ExampleNet' on channel 6 for 30 seconds"
 
 Each call is one shot: the card is opened, the tool runs, the session closes and

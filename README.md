@@ -5,12 +5,55 @@ tools as `/opt/aircrack-mcp/aircrackmcp.py`, backed by the **wifit3** engine in
 `/opt/wifit3` (run with `/opt/wifit3/.venv/bin/python`).
 
 It speaks JSON-RPC 2.0 over stdio. stdout is protocol-only; all logs go to
-stderr. The protocol version is `2024-11-05`, and every tool's `name` and
-`inputSchema` is byte-compatible with aircrack-mcp.
+stderr. It negotiates the MCP protocol version (`2024-11-05`, `2025-03-26`,
+`2025-06-18`) and every tool's `name` and `inputSchema` is byte-compatible with
+aircrack-mcp.
 
-> Authorized security testing only. Opening the USB card and transmitting frames
-> require root. wifit3 drives supported cards over **raw USB** and does not create
-> a Linux monitor interface.
+## ⚠️ LEGAL WARNING — READ BEFORE USE
+
+**This is offensive wireless security tooling. Running it against a network or
+device you do not own, or do not have explicit written permission to test, is a
+crime in most countries. There is no "just checking" exception.**
+
+- **Authorization is mandatory.** Use only on equipment you own or under a signed
+  engagement that names the in-scope SSIDs/BSSIDs, subnets, test window and
+  permitted techniques. Keep that document available. A verbal "go ahead" is not
+  authorization.
+- **Criminal law.** Unauthorized access to, or interception of, communications is
+  prosecuted under laws including the U.S. Computer Fraud and Abuse Act
+  (18 U.S.C. §1030), the UK Computer Misuse Act 1990, EU Directive 2013/40/EU and
+  its national implementations, Canada's Criminal Code s.342.1, and Australia's
+  Criminal Code Part 10.7. This list is illustrative, not exhaustive.
+- **Radio transmission.** `deauth`, `create_evil_twin`, `fake_auth`, `arp_replay`
+  and `auto_crack_wep` transmit frames. Doing so can disrupt nearby networks and
+  may violate radio regulations (e.g. FCC 47 CFR, Ofcom). Transmit only where you
+  are licensed and authorized; when in doubt, stay passive.
+- **Personal data.** Captures, handshakes and credentials can contain personal
+  data. GDPR, CCPA and similar regimes apply to how you store, process and delete
+  them. Minimize collection, secure the evidence, and delete it when the
+  engagement ends.
+- **No warranty; no liability.** This software is provided "as is", without
+  warranty of any kind. The authors and contributors accept no liability for
+  misuse, damage, service disruption, legal consequences or data loss arising
+  from its use. You are solely responsible for your actions and agree to indemnify
+  the authors against claims resulting from them.
+- **Prohibited uses.** Stalking, harassment, fraud, credential theft, traffic
+  interception, attacking third-party or critical-infrastructure networks, and
+  any use intended to harm people or organizations are expressly forbidden.
+- **Not legal advice.** Laws differ by jurisdiction and change. Consult a lawyer
+  before testing anything you do not own.
+
+## Quick start
+
+```bash
+sudo wifit3-mcp list                                  # supported adapters
+sudo wifit3-mcp "scan for wifi for 10 seconds"        # scan
+sudo wifit3-mcp chain "start monitor" "scan for 30 seconds" "stop monitor"
+```
+
+Requires root and a supported USB adapter; wifit3 drives the card over raw USB,
+so no Linux monitor interface is created. For MCP-client setup, see
+[Connect from other MCP clients](#connect-from-other-mcp-clients).
 
 ## How it maps to wifit3
 

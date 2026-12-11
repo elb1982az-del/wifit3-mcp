@@ -223,6 +223,9 @@ wifit3-mcp tools          # list the 13 tools
 wifit3-mcp help
 ```
 
+Channels are `1-14` (2.4 GHz) or the standard 5 GHz set `36-64`, `100-144`,
+`149-165`; anything else is rejected before the radio is touched.
+
 Plain English works too — the wrapper maps verbs, MACs, channels, seconds, paths
 and quoted SSIDs onto the tool arguments:
 

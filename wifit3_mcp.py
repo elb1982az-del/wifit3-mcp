@@ -59,6 +59,14 @@ SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18")
 IFACE_RE = re.compile(r"^[a-zA-Z0-9_-]{1,32}$")
 BSSID_RE = re.compile(r"^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
 
+# 2.4 GHz: 1-14. 5 GHz: UNII-1/2a (36-64), UNII-2c/3 (100-144), UNII-3/ISM (149-165).
+CHANNELS_2GHZ = frozenset(range(1, 15))
+CHANNELS_5GHZ = frozenset(
+    list(range(36, 65, 4)) + list(range(100, 145, 4)) + list(range(149, 166, 4))
+)
+VALID_CHANNELS = CHANNELS_2GHZ | CHANNELS_5GHZ
+CHANNEL_HELP = "1-14 (2.4 GHz) or 36-64 / 100-144 / 149-165 (5 GHz)"
+
 DEFAULT_SCAN_TIMEOUT = 30
 DEFAULT_CRACK_BUDGET = 120.0
 SESSION_NAME = "wifit3-mcp"
@@ -144,7 +152,7 @@ TOOLS = [
                 },
                 "channel": {
                     "type": "integer",
-                    "description": "WiFi channel number (1-14)",
+                    "description": "WiFi channel: 1-14 (2.4 GHz) or 36-64 / 100-144 / 149-165 (5 GHz)",
                 },
                 "output_file": {
                     "type": "string",
@@ -325,7 +333,7 @@ TOOLS = [
                 },
                 "channel": {
                     "type": "integer",
-                    "description": "WiFi channel (1-14)",
+                    "description": "WiFi channel: 1-14 (2.4 GHz) or 36-64 / 100-144 / 149-165 (5 GHz)",
                 },
                 "bssid": {
                     "type": "string",
@@ -896,8 +904,8 @@ async def handle_capture_handshake(args: dict) -> dict:
         return {"isError": True, "text": err}
     if err := validate_bssid(bssid):
         return {"isError": True, "text": err}
-    if not 1 <= channel <= 14:
-        return {"isError": True, "text": f"Invalid channel: {channel}. Must be 1-14."}
+    if channel not in VALID_CHANNELS:
+        return {"isError": True, "text": f"Invalid channel: {channel}. Use {CHANNEL_HELP}."}
     timeout = _clamp_timeout(args, 60, 10, 300)
 
     from wifit3.crack.handshake import crackable_captures
@@ -1012,8 +1020,8 @@ async def handle_create_evil_twin(args: dict) -> dict:
 
     if err := validate_interface(iface):
         return {"isError": True, "text": err}
-    if not 1 <= channel <= 14:
-        return {"isError": True, "text": f"Invalid channel: {channel}. Must be 1-14."}
+    if channel not in VALID_CHANNELS:
+        return {"isError": True, "text": f"Invalid channel: {channel}. Use {CHANNEL_HELP}."}
     if bssid:
         if err := validate_bssid(bssid):
             return {"isError": True, "text": err}

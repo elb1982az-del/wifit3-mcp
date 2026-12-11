@@ -36,6 +36,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -59,13 +60,35 @@ SUPPORTED_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18")
 IFACE_RE = re.compile(r"^[a-zA-Z0-9_-]{1,32}$")
 BSSID_RE = re.compile(r"^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
 
-# 2.4 GHz: 1-14. 5 GHz: UNII-1/2a (36-64), UNII-2c/3 (100-144), UNII-3/ISM (149-165).
-CHANNELS_2GHZ = frozenset(range(1, 15))
-CHANNELS_5GHZ = frozenset(
-    list(range(36, 65, 4)) + list(range(100, 145, 4)) + list(range(149, 166, 4))
-)
-VALID_CHANNELS = CHANNELS_2GHZ | CHANNELS_5GHZ
-CHANNEL_HELP = "1-14 (2.4 GHz) or 36-64 / 100-144 / 149-165 (5 GHz)"
+# Channels are read from wifit3's driver plan (CHANNELS_2G / CHANNELS_5G / CHANNELS_DFS);
+# the per-card check happens against the attached device's supported_channels.
+@lru_cache(maxsize=1)
+def channel_plan() -> frozenset[int]:
+    """Every channel any wifit3 driver can tune to, straight from the engine."""
+    from wifit3.chips.driver import Driver
+
+    return frozenset(Driver.CHANNELS_2G) | frozenset(Driver.CHANNELS_5G) | frozenset(Driver.CHANNELS_DFS)
+
+
+def _channel_ranges(channels: list[int]) -> str:
+    from wifit3.wlan.channels import band_ranges
+
+    parts = [f"{name} {ranges}" for name, ranges in band_ranges(channels)]
+    return ", ".join(parts) if parts else "none"
+
+
+def channel_help() -> str:
+    return _channel_ranges(sorted(channel_plan()))
+
+
+def _reject_unsupported_channel(channel: int, supported: list[int]) -> dict | None:
+    """Tool error when the attached card cannot tune to ``channel``, else None."""
+    if channel in supported:
+        return None
+    return {
+        "isError": True,
+        "text": f"Channel {channel} is not supported by the attached card. It tunes: {_channel_ranges(supported)}.",
+    }
 
 DEFAULT_SCAN_TIMEOUT = 30
 DEFAULT_CRACK_BUDGET = 120.0
@@ -152,7 +175,7 @@ TOOLS = [
                 },
                 "channel": {
                     "type": "integer",
-                    "description": "WiFi channel: 1-14 (2.4 GHz) or 36-64 / 100-144 / 149-165 (5 GHz)",
+                    "description": "WiFi channel: 2.4 GHz 1-14 or 5 GHz 36-64 / 100-144 / 149-165; must be supported by the attached card",
                 },
                 "output_file": {
                     "type": "string",
@@ -333,7 +356,7 @@ TOOLS = [
                 },
                 "channel": {
                     "type": "integer",
-                    "description": "WiFi channel: 1-14 (2.4 GHz) or 36-64 / 100-144 / 149-165 (5 GHz)",
+                    "description": "WiFi channel: 2.4 GHz 1-14 or 5 GHz 36-64 / 100-144 / 149-165; must be supported by the attached card",
                 },
                 "bssid": {
                     "type": "string",
@@ -904,14 +927,16 @@ async def handle_capture_handshake(args: dict) -> dict:
         return {"isError": True, "text": err}
     if err := validate_bssid(bssid):
         return {"isError": True, "text": err}
-    if channel not in VALID_CHANNELS:
-        return {"isError": True, "text": f"Invalid channel: {channel}. Use {CHANNEL_HELP}."}
+    if channel not in channel_plan():
+        return {"isError": True, "text": f"Invalid channel: {channel}. Valid: {channel_help()}."}
     timeout = _clamp_timeout(args, 60, 10, 300)
 
     from wifit3.crack.handshake import crackable_captures
     from wifit3.persist.pcap import write_pcap
 
     session = await _ensure_session()
+    if err := _reject_unsupported_channel(channel, session.array.supported_channels):
+        return err
     bssid = bssid.lower()
     async with session.array.lease(channel=channel) as leased:
         await asyncio.sleep(timeout)
@@ -1020,8 +1045,8 @@ async def handle_create_evil_twin(args: dict) -> dict:
 
     if err := validate_interface(iface):
         return {"isError": True, "text": err}
-    if channel not in VALID_CHANNELS:
-        return {"isError": True, "text": f"Invalid channel: {channel}. Use {CHANNEL_HELP}."}
+    if channel not in channel_plan():
+        return {"isError": True, "text": f"Invalid channel: {channel}. Valid: {channel_help()}."}
     if bssid:
         if err := validate_bssid(bssid):
             return {"isError": True, "text": err}
@@ -1029,6 +1054,8 @@ async def handle_create_evil_twin(args: dict) -> dict:
     from wifit3.campaigns.eviltwin import EvilTwinCampaign, EvilTwinInput
 
     session = await _ensure_session()
+    if err := _reject_unsupported_channel(channel, session.array.supported_channels):
+        return err
     if bssid:
         target = await _find_ap_by_bssid(session, bssid)
         if target is None:
